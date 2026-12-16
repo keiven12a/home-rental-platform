@@ -1,0 +1,179 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  RENTER
+  LANDLORD
+  ADMIN
+}
+
+enum AdminLevel {
+  SUPER_ADMIN
+  MODERATOR
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_DELETION
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+enum DeletionRequestStatus {
+  PENDING
+  CANCELLED
+  PROCESSING
+  COMPLETED
+}
+
+model User {
+  // Unique identification
+  id String @id @default(uuid()) @db.Uuid
+
+  // Personal information
+  firstName    String  @db.VarChar(100)
+  lastName     String  @db.VarChar(100)
+  email        String  @unique @db.VarChar(255)
+  pendingEmail String? @unique @db.VarChar(255)
+  passwordHash String  @db.VarChar(255)
+
+  // Contact information
+  phoneNumber       String? @db.VarChar(30)
+  showPhonePublicly Boolean @default(false)
+  profileImage      String? @db.VarChar(2048)
+
+  // Roles and account status
+  role          UserRole
+  adminLevel    AdminLevel?
+  accountStatus AccountStatus @default(ACTIVE)
+
+  // Email verification
+  emailVerified   Boolean   @default(false)
+  emailVerifiedAt DateTime? @db.Timestamptz(3)
+
+  // Login security
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime? @db.Timestamptz(3)
+
+  // Timestamps
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  // Authentication relationships
+  sessions                Session[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+
+  // Administrator invitation relationships
+  adminInvitationsSent     AdminInvitation[] @relation("AdminInvitationsSent")
+  adminInvitationsAccepted AdminInvitation[] @relation("AdminInvitationsAccepted")
+
+  // Account deletion relationship
+  accountDeletionRequests AccountDeletionRequest[]
+
+  // Indexes
+  @@index([role, accountStatus])
+  @@index([createdAt])
+}
+
+// Stores active login sessions
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique @db.VarChar(255)
+  userId    String   @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// Stores email verification tokens
+model EmailVerificationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(255)
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// Stores password reset tokens
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(255)
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AdminInvitation {
+  id           String           @id @default(uuid()) @db.Uuid
+  invitedEmail String           @db.VarChar(255)
+  tokenHash    String           @unique @db.VarChar(255)
+  status       InvitationStatus @default(PENDING)
+
+  invitedById  String  @db.Uuid
+  acceptedById String? @db.Uuid
+
+  expiresAt  DateTime  @db.Timestamptz(3)
+  acceptedAt DateTime? @db.Timestamptz(3)
+  revokedAt  DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  invitedBy  User  @relation("AdminInvitationsSent", fields: [invitedById], references: [id], onDelete: Restrict)
+  acceptedBy User? @relation("AdminInvitationsAccepted", fields: [acceptedById], references: [id], onDelete: SetNull)
+
+  @@index([invitedEmail])
+  @@index([invitedById])
+  @@index([status, expiresAt])
+}
+
+model AccountDeletionRequest {
+  id     String                @id @default(uuid()) @db.Uuid
+  userId String                @db.Uuid
+  reason String?               @db.VarChar(1000)
+  status DeletionRequestStatus @default(PENDING)
+
+  requestedAt         DateTime  @default(now()) @db.Timestamptz(3)
+  scheduledDeletionAt DateTime  @db.Timestamptz(3)
+  processedAt         DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([status, scheduledDeletionAt])
+}
