@@ -455,6 +455,7 @@ model ViewingRequest {
   renterId    String        @db.Uuid
   propertyId  String        @db.Uuid
   requestedAt DateTime      @db.Timestamptz(3)
+  respondedAt DateTime?     @db.Timestamptz(3)
   message     String?       @db.VarChar(2000)
   status      ViewingStatus @default(PENDING)
   createdAt   DateTime      @default(now()) @db.Timestamptz(3)
