@@ -410,7 +410,7 @@ model PropertyAmenity {
   propertyId String @db.Uuid
   amenityId  String @db.Uuid
 
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
   amenity  Amenity  @relation(fields: [amenityId], references: [id], onDelete: Restrict)
 
   @@unique([propertyId, amenityId])
@@ -433,16 +433,17 @@ model PropertyImage {
 }
 
 model Inquiry {
-  id         String        @id @default(uuid()) @db.Uuid
-  renterId   String        @db.Uuid
-  propertyId String        @db.Uuid
-  message    String
-  status     InquiryStatus @default(PENDING)
-  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt  DateTime      @updatedAt @db.Timestamptz(3)
-
-  renter   User     @relation("InquiryRenter", fields: [renterId], references: [id], onDelete: Restrict)
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  id               String        @id @default(uuid()) @db.Uuid
+  renterId         String        @db.Uuid
+  propertyId       String        @db.Uuid
+  message          String
+  landlordResponse String?       @db.VarChar(2000)
+  respondedAt      DateTime?     @db.Timestamptz(3)
+  status           InquiryStatus @default(PENDING)
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+  renter           User          @relation("InquiryRenter", fields: [renterId], references: [id], onDelete: Restrict)
+  property         Property      @relation(fields: [propertyId], references: [id], onDelete: Restrict)
 
   @@index([renterId])
   @@index([propertyId])
