@@ -348,7 +348,7 @@ model PropertyRevision {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   // Relationships
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
 
   submittedBy User                      @relation("RevisionSubmittedBy", fields: [submittedById], references: [id], onDelete: Restrict)
   reviewedBy  User?                     @relation("RevisionReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
