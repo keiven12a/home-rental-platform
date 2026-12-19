@@ -3,6 +3,7 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
+const prisma = require("./config/prisma");
 
 const app = express();
 
@@ -33,12 +34,26 @@ app.get("/", (req, res) => {
 });
 
 // Health check route
-app.get("/api/v1/health", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "API is running successfully",
-    timestamp: new Date().toISOString(),
-  });
+app.get("/api/v1/health", async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+
+    res.status(200).json({
+      success: true,
+      message: "API and database are running successfully",
+      database: "connected",
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error("Health check failed:", error);
+
+    res.status(503).json({
+      success: false,
+      message: "Database connection failed",
+      database: "disconnected",
+      timestamp: new Date().toISOString(),
+    });
+  }
 });
 
 // Handle unknown routes
