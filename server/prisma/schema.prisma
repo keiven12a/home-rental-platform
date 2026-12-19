@@ -410,7 +410,7 @@ model PropertyAmenity {
   propertyId String @db.Uuid
   amenityId  String @db.Uuid
 
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   amenity  Amenity  @relation(fields: [amenityId], references: [id], onDelete: Restrict)
 
   @@unique([propertyId, amenityId])
